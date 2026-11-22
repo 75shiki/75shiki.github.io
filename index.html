@@ -89,25 +89,70 @@
       justify-content: center;
       padding: clamp(8px, 4dvh, 48px) clamp(12px, 3vw, 24px);
       overflow: hidden;
+      perspective: 900px;
     }
 
     .card {
+      --rx: 0deg;
+      --ry: 0deg;
+      --hover-scale: 1;
+      position: relative;
+      isolation: isolate;
       width: 100%;
       max-width: 680px;
       max-height: 100%;
       text-align: center;
       background: var(--card-bg);
       border-radius: 20px;
-      box-shadow: 0 18px 40px rgba(24, 24, 37, 0.3);
+      box-shadow: 0 18px 40px rgba(24, 24, 37, 0.3), 0 8px 24px rgba(245, 194, 231, 0.06);
       padding: clamp(12px, 5dvh, 48px) clamp(16px, 5vw, 40px) clamp(12px, 4dvh, 40px);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(18px);
       overflow: hidden;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hover-scale));
+      will-change: transform, translate;
+      transition:
+        transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1),
+        box-shadow 0.45s ease;
+    }
+
+    .card::before {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+        110deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.025) 44%,
+        rgba(255, 255, 255, 0.13) 50%,
+        rgba(255, 255, 255, 0.025) 56%,
+        transparent 62%
+      );
+      content: "";
+      pointer-events: none;
+      transform: translateX(-110%) skewX(-18deg);
+    }
+
+    .card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card:hover::before {
+      animation: card-sheen 1.2s ease-in-out;
+    }
+
+    .card:hover {
+      --hover-scale: 1.015;
+      box-shadow: 0 26px 55px rgba(24, 24, 37, 0.38), 0 12px 32px rgba(245, 194, 231, 0.1);
     }
 
     html.loading .card {
       opacity: 0;
-      transform: translateY(24px) scale(0.98);
+      translate: 0 24px;
+      scale: 0.98;
     }
 
     html.loaded .bg {
@@ -116,7 +161,8 @@
 
     html.loaded .card {
       opacity: 0;
-      transform: translateY(24px) scale(0.98);
+      translate: 0 24px;
+      scale: 0.98;
       animation: card-show 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 0.8s forwards;
     }
 
@@ -132,18 +178,37 @@
     @keyframes card-show {
       to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        translate: 0 0;
+        scale: 1;
+      }
+    }
+
+    @keyframes card-sheen {
+      from {
+        transform: translateX(-110%) skewX(-18deg);
+      }
+      to {
+        transform: translateX(110%) skewX(-18deg);
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .bg, .card, .avatar-orbit {
+      .bg, .card, .card::before, .avatar-orbit {
+        animation: none;
+      }
+
+      .card:hover::before {
         animation: none;
       }
 
       html.loading .bg, html.loading .card, html.loaded .bg, html.loaded .card {
         opacity: 1;
         transform: none;
+      }
+
+      html.loading .card, html.loaded .card {
+        translate: 0 0;
+        scale: 1;
       }
     }
 
@@ -434,7 +499,7 @@
           @75shiki
         </a>
         <a class="social-btn" href="https://www.facebook.com/75shiki/" target="_blank" rel="noopener">
-          <svg aria-hidden="true" viewBox="0 0 512 510.125"><path d="M512 256C512 114.615 397.385 0 256 0S0 114.615 0 256c0 120.059 82.652 220.797 194.157 248.461V334.229h-52.79V256h52.79v-33.709c0-87.134 39.432-127.521 124.977-127.521 16.218 0 44.20２ 3.１８ ５５．６５１ ６．３６v７０．９１６c-６．０４２-.６３５-１６．５３７-.９５４-２９．５７５-.９５４-４１．９７７ ０-５８．１９６ １５．９０１-５８．１９６ ５７．２４１V２５６h８３．６１９l-１４．３６５ ７８．２２９h-６９．２５４v１７５．８９６C４１３．７７１ ４９４．８１５ ５１２ ３８６．８８５ ５１２ ２５６z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 512 512"><path d="M512 256C512 114.615 397.385 0 256 0S0 114.615 0 256c0 120.059 82.652 220.797 194.158 248.461V334.229h-52.79V256h52.79v-33.709c0-87.134 39.432-127.521 124.977-127.521 16.218 0 44.202 3.18 55.651 6.36v70.916c-6.042-.635-16.537-.954-29.575-.954-41.977 0-58.196 15.901-58.196 57.241V256h83.619l-14.365 78.229h-69.254v170.232C413.771 486.672 512 381.615 512 256z"/></svg>
           Bạc Hà
         </a>
       </div>
@@ -449,5 +514,29 @@
 
     </div>
   </main>
+
+  <script>
+    (() => {
+      const card = document.querySelector(".card");
+      if (!card || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const resetTilt = () => {
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      };
+
+      card.addEventListener("pointermove", (event) => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+        card.style.setProperty("--rx", `${(-y * 28).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${(x * 28).toFixed(2)}deg`);
+      });
+
+      card.addEventListener("pointerleave", resetTilt);
+      resetTilt();
+    })();
+  </script>
 </body>
 </html>
