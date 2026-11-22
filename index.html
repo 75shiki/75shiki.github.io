@@ -74,6 +74,12 @@
       filter: brightness(0.5);
     }
 
+    html.parallax-enabled .bg {
+      transform: translate3d(var(--bg-x, 0px), var(--bg-y, 0px), 0) scale(1.06);
+      transition: transform 0.2s ease-out;
+      will-change: transform;
+    }
+
     html.loading .bg {
       opacity: 0;
     }
@@ -89,13 +95,9 @@
       justify-content: center;
       padding: clamp(8px, 4dvh, 48px) clamp(12px, 3vw, 24px);
       overflow: hidden;
-      perspective: 900px;
     }
 
     .card {
-      --rx: 0deg;
-      --ry: 0deg;
-      --hover-scale: 1;
       position: relative;
       isolation: isolate;
       width: 100%;
@@ -109,12 +111,7 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(18px);
       overflow: hidden;
-      transform-style: preserve-3d;
-      transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--hover-scale));
-      will-change: transform, translate;
-      transition:
-        transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1),
-        box-shadow 0.45s ease;
+      transition: box-shadow 0.45s ease;
     }
 
     .card::before {
@@ -145,14 +142,12 @@
     }
 
     .card:hover {
-      --hover-scale: 1.015;
       box-shadow: 0 26px 55px rgba(24, 24, 37, 0.38), 0 12px 32px rgba(245, 194, 231, 0.1);
     }
 
     html.loading .card {
       opacity: 0;
       translate: 0 24px;
-      scale: 0.98;
     }
 
     html.loaded .bg {
@@ -162,7 +157,6 @@
     html.loaded .card {
       opacity: 0;
       translate: 0 24px;
-      scale: 0.98;
       animation: card-show 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 0.8s forwards;
     }
 
@@ -179,7 +173,6 @@
       to {
         opacity: 1;
         translate: 0 0;
-        scale: 1;
       }
     }
 
@@ -208,7 +201,6 @@
 
       html.loading .card, html.loaded .card {
         translate: 0 0;
-        scale: 1;
       }
     }
 
@@ -517,25 +509,26 @@
 
   <script>
     (() => {
-      const card = document.querySelector(".card");
-      if (!card || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const background = document.querySelector(".bg");
+      if (!background || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      const resetTilt = () => {
-        card.style.setProperty("--rx", "0deg");
-        card.style.setProperty("--ry", "0deg");
+      document.documentElement.classList.add("parallax-enabled");
+
+      const resetBackground = () => {
+        background.style.setProperty("--bg-x", "0px");
+        background.style.setProperty("--bg-y", "0px");
       };
 
-      card.addEventListener("pointermove", (event) => {
-        const rect = card.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width - 0.5;
-        const y = (event.clientY - rect.top) / rect.height - 0.5;
+      window.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
 
-        card.style.setProperty("--rx", `${(-y * 28).toFixed(2)}deg`);
-        card.style.setProperty("--ry", `${(x * 28).toFixed(2)}deg`);
+        const x = event.clientX / window.innerWidth - 0.5;
+        const y = event.clientY / window.innerHeight - 0.5;
+        background.style.setProperty("--bg-x", `${(-x * 24).toFixed(2)}px`);
+        background.style.setProperty("--bg-y", `${(-y * 24).toFixed(2)}px`);
       });
 
-      card.addEventListener("pointerleave", resetTilt);
-      resetTilt();
+      window.addEventListener("pointerleave", resetBackground);
     })();
   </script>
 </body>
